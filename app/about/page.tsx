@@ -13,7 +13,7 @@ export default function About() {
     <main id="main" tabIndex={-1}>
       <header className="editorial-opening">
         <div className="shell">
-          <h1 className="display">Fitness should keep up with life.</h1>
+          <h1 className="display reveal-mask"><span>Fitness should keep up with life.</span></h1>
           <p>Four of us started ARC with a question. Why does fitness get harder the moment life gets complicated?</p>
         </div>
       </header>

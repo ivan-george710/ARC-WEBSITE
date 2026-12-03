@@ -81,6 +81,9 @@ export function BetaForm() {
 
   if (success) return (
     <div className="beta-success">
+      <svg className="beta-success-mark" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="m4 12 5 5L20 6" pathLength={1} stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
       <h3 ref={successTitle} tabIndex={-1}>You’re on the list.</h3>
       <p>We’ll be in touch when ARC is ready for its next beta testing cohort.</p>
     </div>

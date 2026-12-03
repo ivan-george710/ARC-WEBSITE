@@ -10,15 +10,19 @@ type SectionLinkProps = Omit<ComponentProps<typeof Link>, "href" | "onNavigate">
 export function SectionLink({ href, ...props }: SectionLinkProps) {
   return (
     <Link {...props} href={href} onNavigate={(event) => {
-      // Next owns new history entries. A reselected fragment already owns an
-      // entry, so scroll to the target even if the visitor has moved away.
-      if (href.startsWith("#") && href === location.hash) {
-        const target = document.getElementById(href.slice(1));
-        if (target) {
-          event.preventDefault();
-          target.scrollIntoView({ block: "start" });
-        }
+      if (!href.startsWith("#")) return;
+      const target = document.getElementById(href.slice(1));
+      if (!target) return;
+
+      event.preventDefault();
+      if (href !== location.hash) {
+        // Store the actual position, since a visitor may have scrolled away
+        // from the fragment in the current URL.
+        window.history.replaceState({ ...window.history.state, arcSectionScroll: window.scrollY }, "");
+        window.history.pushState({ arcSectionEntry: true }, "", href);
       }
+      const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      target.scrollIntoView({ block: "start", behavior: reduce ? "instant" : "smooth" });
     }} />
   );
 }

@@ -33,7 +33,7 @@ export const viewport: Viewport = { themeColor: "#000000" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={space.variable} data-scroll-behavior="smooth">
+    <html lang="en" className={space.variable}>
       <body>
         <a className="skip-link" href="#main">Skip to content</a>
         <Navigation />

@@ -72,9 +72,17 @@ try {
       await page.screenshot({ path: `${folder}/after-${width}-home.png`, fullPage: true });
     }
 
-    await page.locator(".nav-cta").click();
+    const betaNav = await page.locator(".nav-cta").boundingBox();
+    assert(betaNav);
+    const departingScroll = await page.evaluate(() => window.scrollY);
+    await page.mouse.click(betaNav.x + betaNav.width / 2, betaNav.y + betaNav.height / 2);
     await page.waitForURL((url) => url.hash === "#beta");
     assert.equal(new URL(page.url()).searchParams.get("utm_medium"), "social");
+    await page.goBack();
+    await page.waitForURL((url) => url.hash === "#arc-home");
+    await page.waitForFunction((position) => Math.abs(window.scrollY - position) < 4, departingScroll);
+    await page.goForward();
+    await page.waitForURL((url) => url.hash === "#beta");
     const form = page.getByRole("form");
     await form.getByRole("button", { name: "Join the Beta" }).click();
     assert.equal(await form.getByLabel("Full name").getAttribute("aria-invalid"), "true");

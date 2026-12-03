@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { SectionLink } from "@/components/layout/SectionLink";
 import { ArcLine } from "@/components/ui/ArcLine";
@@ -9,7 +9,7 @@ const screens = [
   { name: "Home", screen: "home", title: "Know what’s next.", description: "See today’s workout, the week ahead and your recent activity in one place.", details: ["Today’s session", "Weekly view", "Recent activity"], alt: "ARC Home with an upper-body workout, a weekly calendar and recent training sessions." },
   { name: "Train", screen: "train", title: "Train around real life.", description: "Follow a plan built around your goals and available equipment. See what’s next, what you’ve finished and when to rest.", details: ["Weekly workout scheduling", "Home and gym options", "Live workout logging"], alt: "ARC Train showing a strength plan, rest days and the next scheduled session." },
   { name: "Eat", screen: "eat", title: "Fuel the change.", description: "Log meals, discover foods and see how the day is adding up. Set your nutrition preferences as your routine changes.", details: ["Meal and portion logging", "Daily nutrition totals", "Food and recipe discovery"], alt: "ARC Eat showing daily nutrition totals and entries for breakfast, lunch and dinner." },
-  { name: "Recover", screen: "recover", title: "Make space for recovery.", description: "Keep track of discomfort and revisit what you’ve reported as you decide what comes next.", details: ["Discomfort check-in", "Report history"], alt: "ARC Recover showing a discomfort check-in and report history." },
+  { name: "Recover", screen: "recover", title: "Progress includes recovery.", description: "When discomfort interrupts your routine, check in with how you feel and keep a record you can return to.", details: ["Answer a short questionnaire about what you’re feeling.", "Revisit your past check-ins in Report history."], alt: "ARC Recover showing the Report discomfort action and Report history." },
   { name: "You", screen: "you", title: "Make it yours.", description: "Update your training goal, experience and preferences. Revisit your progress as your routine changes.", details: ["Training preferences", "Nutrition settings", "Progress"], alt: "ARC You profile showing training preferences, nutrition settings and progress." },
 ];
 
@@ -20,6 +20,26 @@ export function ProductShowcase() {
   const greenChapter = screens[inRecovery ? Math.max(0, previous) : active].screen;
   const stage = useRef<HTMLDivElement>(null);
   const chapters = useRef<HTMLOListElement>(null);
+  const rail = useRef<HTMLElement>(null);
+  const marker = useRef<HTMLSpanElement>(null);
+
+  useLayoutEffect(() => {
+    const navigation = rail.current;
+    const indicator = marker.current;
+    const selected = navigation?.querySelector<HTMLAnchorElement>('[aria-current="step"]');
+    if (!navigation || !indicator || !selected) return;
+
+    const position = () => {
+      const width = Math.max(1, selected.offsetWidth - 18);
+      indicator.style.transform = `translateX(${selected.offsetLeft + 9}px) scaleX(${width / 100})`;
+      navigation.dataset.markerReady = "true";
+    };
+    position();
+    const resize = new ResizeObserver(position);
+    resize.observe(navigation);
+    navigation.querySelectorAll("a").forEach((link) => resize.observe(link));
+    return () => resize.disconnect();
+  }, [active]);
 
   useEffect(() => {
     const device = stage.current;
@@ -119,7 +139,7 @@ export function ProductShowcase() {
         <p>Plan a workout, log a meal or check in on recovery. See how the pieces fit together in ARC.</p>
       </div>
       <div className="shell story-grid">
-        <div ref={stage} className="story-stage" data-chapter={screens[active].screen}>
+        <div ref={stage} className="story-stage" data-chapter={screens[active].screen} data-reverse={previous > active}>
           <div className="story-screen">
             <ArcLine className="story-trace" />
             <figure className="story-phone">
@@ -134,23 +154,33 @@ export function ProductShowcase() {
               </div>
             </figure>
           </div>
-          <nav className="story-navigation" aria-label="Explore the ARC app">
+          <nav ref={rail} className="story-navigation" aria-label="Explore the ARC app">
             {screens.map((item, index) => (
               <SectionLink key={item.screen} href={`#arc-${item.screen}`}
                 aria-current={active === index ? "step" : undefined}>{item.name}</SectionLink>
             ))}
+            <span ref={marker} className="story-marker" aria-hidden="true" />
           </nav>
         </div>
         <ol ref={chapters} className="story-chapters" role="list">
           {screens.map((item, index) => (
             <li key={item.screen} id={`arc-${item.screen}`} className="story-chapter"
               data-current={active === index}>
-              <div className="story-chapter-copy">
-                <h3>{item.title}</h3>
-                <p>{item.description}</p>
-                <ul role="list">{item.details.map((detail) => <li key={detail}>{detail}</li>)}</ul>
-                {index === screens.length - 1 && <SectionLink className="text-link" href="#beta">Join the Beta</SectionLink>}
-              </div>
+              {item.screen === "recover" ? (
+                <section className="story-chapter-copy recovery-showcase" aria-labelledby="recover-heading">
+                  <p className="recovery-label">{item.name}</p>
+                  <h3 id="recover-heading" className="reveal-mask"><span>{item.title}</span></h3>
+                  <p>{item.description}</p>
+                  <ul role="list">{item.details.map((detail) => <li key={detail}>{detail}</li>)}</ul>
+                </section>
+              ) : (
+                <div className="story-chapter-copy">
+                  <h3 className="reveal-mask"><span>{item.title}</span></h3>
+                  <p>{item.description}</p>
+                  <ul role="list">{item.details.map((detail) => <li key={detail}>{detail}</li>)}</ul>
+                  {index === screens.length - 1 && <SectionLink className="text-link" href="#beta">Join the Beta</SectionLink>}
+                </div>
+              )}
             </li>
           ))}
         </ol>

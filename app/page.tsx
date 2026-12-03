@@ -72,14 +72,17 @@ export default function Home() {
       <section className="statement section">
         <span className="statement-mark" aria-hidden="true"><BrandLogo markOnly /></span>
         <div className="shell statement-content">
-          <h2 className="display">Change is what you build every day.</h2>
+          <h2 className="display reveal-mask"><span>Change is what you build every day.</span></h2>
         </div>
       </section>
 
       <section className="beta-light" id="beta" aria-labelledby="beta-heading">
         <div className="shell section beta-section">
           <div>
-            <h2 id="beta-heading" className="display">Be part of what<br />comes next.</h2>
+            <h2 id="beta-heading" className="display beta-title">
+              <span className="reveal-mask"><span>Be part of what</span></span>{" "}
+              <span className="reveal-mask"><span>comes next.</span></span>
+            </h2>
             <p>Put your name down for early access and help shape the ARC experience.</p>
           </div>
           <div className="beta-panel"><BetaForm /></div>
