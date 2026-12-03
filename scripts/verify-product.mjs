@@ -22,7 +22,7 @@ function load(filename) {
   return loadedModule.exports;
 }
 
-const { walkthroughMoments, WALKTHROUGH_DURATION } = load(path.join(root, "lib/constants/walkthrough"));
+const { getMomentHandoff, walkthroughMoments, WALKTHROUGH_DURATION } = load(path.join(root, "lib/constants/walkthrough"));
 const { createWalkthroughController } = load(path.join(root, "lib/animations/walkthrough"));
 const { attachPresentation } = load(path.join(root, "lib/animations/presentation"));
 const { ProductWalkthrough } = load(path.join(root, "components/scenes/ProductWalkthrough"));
@@ -78,7 +78,7 @@ const details = walkthroughMoments.map(target);
 const screens = walkthroughMoments.map(() => ({ ...target(), querySelector: () => null }));
 const actor = target(), avatar = target();
 const movie = createWalkthroughController(callbacks);
-const clean = attachPresentation(movie.timeline, { copies, details, screens, device: actor, body: avatar, nav: [] }, false);
+const clean = attachPresentation(movie.timeline, { copies, details, screens, device: actor, body: avatar }, false);
 assert.equal(movie.timeline.duration(), 22);
 for (const moment of walkthroughMoments) assert(moment.key in movie.timeline.labels);
 for (let cycle = 0; cycle < 3; cycle++) {
@@ -86,8 +86,11 @@ for (let cycle = 0; cycle < 3; cycle++) {
   for (let frame = 0; frame <= 1320; frame++) {
     const time = frame/60;
     movie.timeline.time(time, false);
-    assert(copies.filter(c => c.autoAlpha > .001).length <= 1, `Overlapping headlines at ${time}`);
-    assert(screens.filter(c => c.autoAlpha > .001).length <= 1, `Overlapping screens at ${time}`);
+    for (const [name, layers] of Object.entries({ headlines: copies, descriptions: details, screens })) {
+      const visible = layers.flatMap((layer, index) => layer.autoAlpha > .001 ? [index] : []);
+      assert(visible.length <= 1, `Overlapping ${name} at ${time}`);
+      if (visible.length) assert.equal(visible[0], movie.getState().moment, `Mismatched ${name} at ${time}`);
+    }
     if (time < 9.74 || time >= 12.6) assert(avatar.autoAlpha < .001, `Body outside its scene at ${time}`);
     if (avatar.autoAlpha > .001) assert(screens[2].autoAlpha < .001, "Body cannot enter over travel content");
   }
@@ -96,10 +99,16 @@ for (let cycle = 0; cycle < 3; cycle++) {
   assert.equal(movie.getState().status, "complete");
   for (let index = 1; index < walkthroughMoments.length; index++) {
     movie.replay();
-    movie.timeline.time(walkthroughMoments[index].at + .02, false);
+    movie.timeline.time(getMomentHandoff(index) - .01, false);
+    movie.pause();
+    assert(screens[index - 1].autoAlpha > .999, `Pause restores outgoing screen ${index - 1}`);
+    assert(copies[index - 1].autoAlpha > .999, `Pause restores outgoing headline ${index - 1}`);
+    movie.replay();
+    movie.timeline.time(getMomentHandoff(index) + .02, false);
     movie.pause();
     assert(screens[index].autoAlpha > .999, `Pause settles screen ${index}`);
-    assert(copies[index >= 6 && index <= 8 ? 5 : index].autoAlpha > .999, `Pause settles headline ${index}`);
+    assert(copies[index].autoAlpha > .999, `Pause settles headline ${index}`);
+    assert(details[index].autoAlpha > .999, `Pause settles description ${index}`);
   }
 }
 movie.replay();
@@ -109,4 +118,4 @@ assert.equal(avatar.autoAlpha, 0);
 assert.equal(actor.xPercent, 0);
 movie.destroy(); clean();
 require("gsap").gsap.ticker.sleep();
-console.log("Walkthrough checks passed: isolated content, persistent chrome, 3 complete replays / 3,963 frames without overlapping screens or headlines, settled interruptions, reduced motion and clean baseline reset.");
+console.log("Walkthrough checks passed: one persistent phone, 3,963 synchronized frames, pause on both sides of every handoff, reduced motion and clean replay reset.");

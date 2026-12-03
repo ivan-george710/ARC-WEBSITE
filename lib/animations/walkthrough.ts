@@ -1,5 +1,5 @@
 import { gsap } from "gsap";
-import { getMomentIndex, walkthroughMoments, WALKTHROUGH_DURATION, WALKTHROUGH_ENTER_RATIO, WALKTHROUGH_LEAVE_RATIO } from "@/lib/constants/walkthrough";
+import { getMomentHandoff, getMomentIndex, walkthroughMoments, WALKTHROUGH_DURATION, WALKTHROUGH_ENTER_RATIO, WALKTHROUGH_LEAVE_RATIO } from "@/lib/constants/walkthrough";
 import { phaseTiming } from "./language";
 
 export type PlaybackStatus = "idle" | "playing" | "paused" | "complete" | "manual";
@@ -33,7 +33,7 @@ export function createWalkthroughController(callbacks: {
     onUpdate: emitFrame,
     onComplete: () => changeStatus("complete"),
   }).to(clock, { time: WALKTHROUGH_DURATION, duration: WALKTHROUGH_DURATION, ease: "none" });
-  walkthroughMoments.forEach((item) => timeline.addLabel(item.key, item.at));
+  walkthroughMoments.forEach((item, index) => timeline.addLabel(item.key, getMomentHandoff(index)));
   callbacks.onStatus(status);
   callbacks.onMoment(0);
   callbacks.onProgress(0);
@@ -41,15 +41,18 @@ export function createWalkthroughController(callbacks: {
   const settledTime = (index: number) => {
     const timing = phaseTiming(index);
     const end = walkthroughMoments[index + 1]?.at ?? WALKTHROUGH_DURATION;
-    const settled = index === 0 ? 0 : timing.uiDelay + timing.uiExit + timing.gap + timing.uiEnter + .02;
-    return Math.min(end - .02, walkthroughMoments[index].at + (index === 4 ? 2.05 : settled));
+    if (index === 0) return 0;
+    const settled = getMomentHandoff(index) + Math.max(timing.uiEnter, timing.enter + .06) + .02;
+    const goalSettled = walkthroughMoments[index].at + 2.05;
+    return Math.min(end - .02, index === 4 ? Math.max(goalSettled, settled) : settled);
   };
 
   const pause = () => {
     if (disposed || status !== "playing") return;
     timeline.pause();
-    const nextAt = walkthroughMoments[moment + 1]?.at ?? WALKTHROUGH_DURATION;
-    const stable = Math.min(nextAt - (moment >= 5 && moment <= 8 ? .02 : .22), Math.max(timeline.time(), settledTime(moment)));
+    const next = walkthroughMoments[moment + 1];
+    const nextExit = next ? next.at + phaseTiming(moment + 1).uiDelay : WALKTHROUGH_DURATION;
+    const stable = Math.min(nextExit - .02, Math.max(timeline.time(), settledTime(moment)));
     timeline.time(stable, false);
     changeStatus("paused");
   };

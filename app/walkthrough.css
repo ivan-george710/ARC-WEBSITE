@@ -189,7 +189,6 @@ main { overflow: visible; }
   .walkthrough-device { --device-width: 215px; }
 }
 @media (pointer:coarse) {
-  .cursor { display: none; }
   .walk-device-motion { transform: none!important; }
   .walk-copy-view { filter: none!important; }
 }

@@ -206,25 +206,6 @@ h3 {
   color: var(--muted);
   font-size: 13px
 }
-.cursor {
-  position: fixed;
-  top: -5px;
-  left: -5px;
-  width: 10px;
-  height: 10px;
-  border: 1px solid var(--accent);
-  border-radius: 50%;
-  pointer-events: none;
-  z-index: 150;
-  opacity: 0;
-  transition: width .25s,height .25s,margin .25s;
-  mix-blend-mode: difference
-}
-.cursor.active {
-  width: 34px;
-  height: 34px;
-  margin: -12px
-}
 .hero {
   height: 160svh;
   min-height: 1000px
@@ -765,9 +746,6 @@ footer>a:last-child {
   }
 }
 @media(max-width:767px) {
-  .cursor {
-    display: none
-  }
   .navigation {
     height: 80px
   }
@@ -980,9 +958,6 @@ footer>a:last-child {
     animation: none!important;
     transition: none!important
   }
-  .cursor {
-    display: none
-  }
   .hero {
     height: 100svh;
     min-height: 680px
@@ -998,11 +973,6 @@ footer>a:last-child {
   }
   .arc-line path {
     stroke-dashoffset: 0!important
-  }
-}
-@media(pointer:coarse) {
-  .cursor {
-    display: none
   }
 }
 .navigation {

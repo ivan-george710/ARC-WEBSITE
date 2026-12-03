@@ -27,7 +27,6 @@ export function useWalkthrough(root: RefObject<HTMLElement | null>, device: RefO
       screens: Array.from(stage.querySelectorAll<HTMLElement>(".walk-screen-layer")),
       device: device.current,
       body,
-      nav: Array.from(stage.querySelectorAll<HTMLElement>("[data-nav-index]")),
     }, window.matchMedia("(max-width: 767px), (pointer: coarse)").matches) : () => {};
     const preference = () => { setReducedMotion(query.matches); playback.setReducedMotion(query.matches); };
     preference();

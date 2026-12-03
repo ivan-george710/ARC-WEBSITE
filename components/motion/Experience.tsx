@@ -10,7 +10,6 @@ export function Experience({ children }: {
     children: React.ReactNode;
 }) {
     const pathname = usePathname();
-    const cursor = useRef<HTMLDivElement>(null);
     const fromHistory = useRef(false);
     useEffect(() => { getCampaign(); }, [pathname]);
     useEffect(() => {
@@ -61,18 +60,5 @@ export function Experience({ children }: {
         document.fonts.ready.then(refresh);
         return () => { disposed = true; media.revert(); };
     }, [pathname]);
-    useEffect(() => {
-        if (!window.matchMedia("(pointer: fine) and (prefers-reduced-motion: no-preference)").matches)
-            return;
-        const move = (e: PointerEvent) => {
-            if (!cursor.current)
-                return;
-            cursor.current.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px,0)`;
-            cursor.current.classList.toggle("active", !!(e.target as Element).closest("a,button"));
-            cursor.current.style.opacity = "1";
-        };
-        window.addEventListener("pointermove", move);
-        return () => window.removeEventListener("pointermove", move);
-    }, []);
-    return <>{children}<div ref={cursor} className="cursor" aria-hidden="true"/></>;
+    return <>{children}</>;
 }

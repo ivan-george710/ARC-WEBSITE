@@ -11,6 +11,8 @@ async function watch(width,height,name) {
   await page.goto(process.env.ARC_QA_URL || 'http://localhost:3000');
   await page.bringToFront();
   await page.evaluate(()=>document.fonts.ready);
+  assert.equal(await page.locator('.cursor').count(), 0);
+  assert.equal(await page.getByRole('button',{name:'RECOVER',exact:true}).evaluate(el=>getComputedStyle(el).cursor),'pointer');
   await page.waitForTimeout(300);
   await page.locator('#product').evaluate(el=>window.scrollTo(0,el.offsetTop));
   await page.waitForFunction(()=>document.querySelector('#product').dataset.playback==='playing');
@@ -20,10 +22,21 @@ async function watch(width,height,name) {
       const visible=sel=>[...el.querySelectorAll(sel)].filter(n=>{const s=getComputedStyle(n);return +s.opacity>.01&&s.visibility!=='hidden'});
       const screens=visible('.walk-screen-layer');
       const copy=visible('.walk-copy-view');
-      return {key:el.dataset.moment,status:el.dataset.playback,screens:screens.length,copy:copy.length,steady:screens.length===1&&+getComputedStyle(screens[0]).opacity>.999, images:[...(screens[0]?.querySelectorAll('img') ?? [])].map(img=>img.getAttribute('src'))};
+      const details=visible('.walk-detail-view');
+      const activeDetail=el.querySelector('.walk-detail-view[data-active="true"]');
+      return {key:el.dataset.moment,status:el.dataset.playback,screens:screens.length,copy:copy.length,
+        details:details.length, detailMatches:details.every(detail=>detail===activeDetail),
+        copyKey:copy[0]?.dataset.copyKey, screenKey:screens[0]?.dataset.screenKey,
+        steady:screens.length===1&&+getComputedStyle(screens[0]).opacity>.999, images:[...(screens[0]?.querySelectorAll('img') ?? [])].map(img=>img.getAttribute('src'))};
     });
     assert(state.screens<=1,`Screen overlap: ${JSON.stringify(state)}`);
     assert(state.copy<=1,`Headline overlap: ${JSON.stringify(state)}`);
+    assert(state.details<=1,`Description overlap: ${JSON.stringify(state)}`);
+    if(state.screenKey && state.copyKey) assert.equal(state.screenKey,state.copyKey);
+    if(state.steady) {
+      assert.equal(state.screenKey,state.key);
+      assert(state.detailMatches,`Description mismatch: ${JSON.stringify(state)}`);
+    }
     if(state.steady&&!captured.has(state.key)) {
       // Wait until the incoming screen actually belongs to the active state.
       const active=await page.locator('.walk-screen-layer[data-active="true"]').evaluate(el=>+getComputedStyle(el).opacity>.999);
