@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
+import { getCampaign } from "@/lib/beta/attribution";
 import Lenis from "lenis";
 import { gsap, ScrollTrigger } from "@/lib/gsap";
 import { EASE } from "@/lib/animations/language";
@@ -11,6 +12,7 @@ export function Experience({ children }: {
     const pathname = usePathname();
     const cursor = useRef<HTMLDivElement>(null);
     const fromHistory = useRef(false);
+    useEffect(() => { getCampaign(); }, [pathname]);
     useEffect(() => {
         const popstate = () => { fromHistory.current = true; };
         window.addEventListener("popstate", popstate);

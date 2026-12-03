@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { openAboutFromNavigation } from "@/lib/animations/navigation-scroll";
-const links = [["Philosophy", "philosophy"], ["The app", "product"], ["The long view", "personalization"], ["Vision", "vision"], ["Contact", "contact"]];
+const links = [["Philosophy", "philosophy"], ["The app", "product"], ["The long view", "personalization"], ["Vision", "vision"], ["Contact", "contact"], ["Join the Beta", "beta"]];
 export function Navigation() {
     const pathname = usePathname();
     const [open, setOpen] = useState(false);

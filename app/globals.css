@@ -707,7 +707,7 @@ h3 {
   line-height: 1.8;
   margin-top: 20px
 }
-.final:has(.follow-details) {
+.final:has(.follow-details:not([hidden])) {
   padding-bottom: 120px
 }
 footer {

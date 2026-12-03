@@ -1,6 +1,7 @@
 import { BrandLogo } from "@/components/ui/BrandLogo";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ContactLinks } from "@/components/layout/ContactLinks";
 import { ArcLine } from "@/components/ui/ArcLine";
 import "./about.css";
 
@@ -68,6 +69,7 @@ export default function About() {
         <h2>WE’RE JUST<br />GETTING STARTED.</h2>
         <p>Find your ARC.</p>
         <Link href="/" className="about-explore">EXPLORE ARC <span aria-hidden="true">&#8594;</span></Link>
+        <div className="about-contact"><ContactLinks /></div>
       </div>
     </article>
   </main>;

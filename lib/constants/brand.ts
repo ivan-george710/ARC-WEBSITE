@@ -1,2 +1,2 @@
-// Active ArcColors.dark.brand: Arc/lib/theme_ctrl.dart at f5b4932.
-export const APP_ACCENT = "#FF8A1F";
+// Website accent from the verified green Direction A boards.
+export const APP_ACCENT = "#79B99B";

@@ -6,6 +6,7 @@ import "./globals.css";
 import "./product.css";
 import "./walkthrough.css";
 import "./brand.css";
+import "./beta.css";
 import { Navigation } from "@/components/layout/Navigation";
 import { Footer } from "@/components/layout/Footer";
 import { Experience } from "@/components/motion/Experience";

@@ -1,0 +1,64 @@
+﻿.contact-links {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.contact-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: .45em;
+  min-height: 2.75rem;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.contact-links svg { flex: none; }
+.contact-links a:hover, .contact-links a:focus-visible { color: var(--accent); }
+.footer-contact { min-width: 0; }
+.about-contact { margin-top: 1.5rem; }
+.final-beta { padding-top: 1.25rem; }
+#beta { scroll-margin-top: 5.5rem; }
+.final-beta h3, .beta-policy h1 {
+  font-family: var(--font-space), sans-serif;
+  font-size: clamp(2.3rem,5vw,4.5rem);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -.045em;
+  margin-bottom: 1.5rem;
+}
+.beta-form, .beta-success { width: min(100%,34rem); }
+.beta-form { display: grid; gap: 1.1rem; }
+.beta-form .field { display: grid; gap: .4rem; min-width: 0; }
+.beta-form input:not([type="checkbox"]) {
+  width: 100%;
+  padding: .7rem .85rem;
+  min-height: 3rem;
+  border: 1px solid #757575;
+  border-radius: 3px;
+  color: var(--text);
+  background: var(--surface);
+  font: inherit;
+}
+.beta-form input:focus-visible { outline-offset: 2px; }
+.beta-form input[aria-invalid="true"] { border-color: #ffb3a9; }
+.beta-form .consent { display: flex; gap: .65rem; align-items: flex-start; min-height: 2.75rem; }
+.beta-form .consent input { width: 1rem; height: 1rem; accent-color: var(--accent); flex-shrink: 0; margin-top: .2rem; }
+.beta-form .privacy-note, .beta-success p { color: var(--muted); }
+.beta-form .privacy-note a { text-decoration: underline; text-underline-offset: .2em; }
+.beta-form .field-error, .beta-form .submit-error { color: #ffb3a9; }
+.beta-form .submit-error:empty { display: none; }
+.beta-form .button {
+  justify-self: start;
+  padding: .7rem 1.1rem;
+  min-height: 3rem;
+  background: var(--brand-primary);
+  color: var(--text);
+  border: 1px solid var(--accent);
+  border-radius: 3px;
+}
+.beta-form .button:hover:not(:disabled) { background: var(--brand-hover); }
+.beta-form .button:disabled { opacity: .7; cursor: progress; }
+.beta-success h3 { font-size: clamp(1.65rem,3vw,2.65rem); margin-bottom: .65rem; }
+.beta-policy { padding: 9rem var(--gutter) 5rem; background: var(--bg); }
+.beta-policy-body { max-width: 65ch; margin-top: 2rem; color: var(--muted); }
+.beta-policy-body h2 { color: var(--text); font-size: 1.35rem; margin: 1.5rem 0 .45rem; }
+.beta-policy-body a { color: var(--accent); text-decoration: underline; }
