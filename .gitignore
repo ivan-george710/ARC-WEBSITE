@@ -9,13 +9,3 @@ video/arc-intro/.cache/
 video/arc-intro/deliverables/
 video/arc-intro/qa/
 video/arc-intro/public/audio/*.wav
-
-video/arc-launch/.cache/
-video/arc-launch/deliverables/
-video/arc-launch/qa/
-video/arc-launch/public/audio/*.wav
-
-video/arc-music-first/.cache/
-video/arc-music-first/deliverables/
-video/arc-music-first/qa/
-video/arc-music-first/public/audio/*.wav

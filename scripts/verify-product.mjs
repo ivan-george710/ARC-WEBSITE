@@ -29,26 +29,19 @@ const { ProductWalkthrough } = load(path.join(root, "components/scenes/ProductWa
 const { WalkthroughScreen } = load(path.join(root, "components/ui/WalkthroughScreens"));
 assert.equal(WALKTHROUGH_DURATION, 22);
 const renderScreen = state => renderToStaticMarkup(React.createElement(WalkthroughScreen, { state }));
-const baseline = renderScreen("baseline");
-assert(baseline.includes("60"));
-assert(baseline.includes("Bench Press"));
-const short = renderScreen("time");
-assert(short.includes("10"));
-assert(!short.includes("Bench Press"));
-const travel = renderScreen("travel");
-assert(travel.includes("HOTEL / HOME"));
-assert(!travel.includes("SHOULDER"));
-const body = renderScreen("body");
-for (const stale of ["HOTEL", "PLAN SYNCED", "Floor Press", "MIN"]) assert(!body.includes(stale));
-assert(body.includes("PAUSED"));
-assert(!body.includes("body-avatar"), "Body check-in must not duplicate the external avatar");
-const goal = renderScreen("goal");
-assert(goal.includes("RUN A 10K") && goal.includes("2 SESSIONS"));
-assert(!goal.includes("SHOULDER"));
-const stage = renderToStaticMarkup(React.createElement(ProductWalkthrough));
-for (const className of ["device ", "phone-status", "phone-header", "phone-nav ", "phone-home-indicator"]) {
-  assert.equal((stage.match(new RegExp('class="'+className, 'g')) ?? []).length, 1, `Persistent ${className}`);
+const assets = {
+  baseline: "home", time: "live", travel: "train", body: "train",
+  goal: "you", system: "train", nourish: "eat", recover: "recover", progress: "you",
+};
+for (const [state, asset] of Object.entries(assets)) {
+  assert(renderScreen(state).includes(`/app-ui/${asset}.webp`));
+  assert(fs.existsSync(path.join(root, "public", "app-ui", `${asset}.webp`)));
 }
+const goal = renderScreen("goal");
+assert(goal.includes("demo-old-goal") && goal.includes("demo-new-goal") && goal.includes("/app-ui/train.webp"));
+const stage = renderToStaticMarkup(React.createElement(ProductWalkthrough));
+assert.equal((stage.match(/class="device /g) ?? []).length, 1, "One persistent phone frame");
+assert(!stage.includes('class="phone-nav '), "Penpot boards already contain app navigation");
 assert.equal((stage.match(/class="body-avatar /g) ?? []).length, 1);
 assert(stage.includes('data-playback="idle"'));
 const callbacks = { onMoment() {}, onProgress() {}, onStatus() {} };
