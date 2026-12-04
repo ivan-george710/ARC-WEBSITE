@@ -47,32 +47,15 @@
 .network-center .brand-logo { font-size: .8em; }
 /* Broad, overlapping light fields share one page-sized canvas. Their edges
    dissolve across chapters; no section backgrounds or moving blur layers. */
-@property --walk-green {
-  syntax: "<number>";
-  inherits: false;
-  initial-value: 1;
-}
-@property --walk-recovery {
-  syntax: "<number>";
-  inherits: false;
-  initial-value: 0;
-}
-.home-page { --walk-green: 1; --walk-recovery: 0; background:
+.home-page { --walk-tone: 1; background:
   radial-gradient(ellipse 130% 16% at 18% 5%, color-mix(in srgb, var(--brand-hover) 14%, transparent), transparent 100%),
   radial-gradient(ellipse 115% 22% at 32% 27%, color-mix(in srgb, var(--brand-hover) 10%, transparent), transparent 100%),
-  radial-gradient(ellipse 105% 19% at 80% 43%, color-mix(in srgb, var(--brand-hover) calc(19% * var(--walk-green)), transparent), transparent 100%),
-  radial-gradient(ellipse 105% 19% at 80% 43%, color-mix(in srgb, var(--recovery-primary) calc(26% * var(--walk-recovery)), transparent), transparent 100%),
+  radial-gradient(ellipse 105% 19% at 80% 43%, color-mix(in srgb, var(--brand-hover) calc(19% * max(0, var(--walk-tone))), transparent), transparent 100%),
+  radial-gradient(ellipse 105% 19% at 80% 43%, color-mix(in srgb, var(--recovery-primary) calc(26% * max(0, -1 * var(--walk-tone))), transparent), transparent 100%),
   radial-gradient(ellipse 125% 18% at 42% 75%, color-mix(in srgb, var(--brand-hover) 14%, transparent), transparent 100%),
   radial-gradient(ellipse 115% 14% at 72% 98%, color-mix(in srgb, var(--brand-hover) 19%, transparent), transparent 100%),
   var(--story-gradient); }
-.home-page:has(.walkthrough[data-moment="recover"]) { --walk-green: 0; --walk-recovery: 1; }
-.walkthrough[data-moment="recover"] { --accent: var(--recovery-indicator); }
-@media (prefers-reduced-motion: no-preference) {
-  .home-page { transition: --walk-recovery 180ms ease, --walk-green 240ms ease 200ms; }
-  .home-page:has(.walkthrough[data-moment="recover"]) {
-    transition: --walk-green 180ms ease, --walk-recovery 240ms ease 200ms;
-  }
-}
+.walk-track[data-atmosphere="burgundy"] { --accent: var(--recovery-indicator); }
 .walkthrough-device .penpot-app { padding: 0; background: var(--bg); }
 .penpot-app .walk-screens { margin: 0; border-radius: inherit; }
 .penpot-app .walk-screen-layer > img {
@@ -92,7 +75,6 @@
 .phone-header .brand-logo { font-size: 22px; }
 .phone-feature { background: var(--panel-gradient); border-radius: 22px; box-shadow: 0 10px 20px -4px #00000057; }
 .demo-app .phone-header .brand-logo { font-size: 7cqw; }
-.walk-copy-view .walk-complete-title { font-size: clamp(72px,30cqw,210px); }
 .walkthrough-device { border-radius: calc(var(--device-width) * .14); }
 .walkthrough-device::before { border-radius: calc(var(--device-width) * .125); }
 .walkthrough-device .phone-screen { border-radius: 10cqw; }

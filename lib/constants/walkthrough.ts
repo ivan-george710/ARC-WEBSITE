@@ -1,46 +1,47 @@
-import { phaseTiming } from "@/lib/animations/language";
+export type WalkthroughBoard = "home" | "train" | "eat" | "recover" | "you";
 
-export type WalkthroughKey = "baseline" | "time" | "travel" | "body" | "goal" | "system" | "nourish" | "recover" | "progress" | "complete";
-export type WalkthroughMoment = {
-  key: WalkthroughKey;
-  at: number;
+type WalkthroughStage = {
+  key: string;
+  board: WalkthroughBoard;
   title: string;
   detail: string;
   module: "TRAIN" | "NOURISH" | "RECOVER" | "PROGRESS";
+  atmosphere: "green" | "burgundy";
+  hold: number;
 };
-// One clock: circumstance first, app response second, then a readable hold.
-export const WALKTHROUGH_DURATION = 22;
+
 export const WALKTHROUGH_ENTER_RATIO = .6;
 export const WALKTHROUGH_LEAVE_RATIO = .2;
-export const walkthroughMoments: readonly WalkthroughMoment[] = [
-  { key: "baseline", at: 0, title: "YOUR PLAN.", detail: "See today’s workout and the week ahead from Home.", module: "TRAIN" },
-  { key: "time", at: 2.3, title: "LOG YOUR\nWORKOUT.", detail: "Record your weights and reps as you work through each exercise.", module: "TRAIN" },
-  { key: "travel", at: 5.7, title: "PLAN YOUR\nWEEK.", detail: "See your upcoming sessions and open the next workout in your training plan.", module: "TRAIN" },
-  { key: "body", at: 9.1, title: "MAKE ROOM\nFOR REST.", detail: "See scheduled rest days alongside your strength sessions.", module: "TRAIN" },
-  { key: "goal", at: 12.6, title: "YOUR GOALS.\nYOUR PLAN.", detail: "Review your training goal and preferences, then see your weekly plan.", module: "TRAIN" },
-  { key: "system", at: 16.5, title: "TRAIN WITH\nPURPOSE.", detail: "Follow a training plan built around your goals, experience and equipment.", module: "TRAIN" },
-  { key: "nourish", at: 17.7, title: "FUEL YOUR\nPROGRESS.", detail: "Log your meals and see your daily nutrition totals in one place.", module: "NOURISH" },
-  { key: "recover", at: 18.7, title: "COME BACK\nSTRONGER.", detail: "Report discomfort, see suggested next steps and revisit your report history.", module: "RECOVER" },
-  { key: "progress", at: 19.7, title: "SEE HOW FAR\nYOU’VE COME.", detail: "Review your fitness goals, training preferences and account settings in You.", module: "PROGRESS" },
-  { key: "complete", at: 20.9, title: "ARC.", detail: "BUILT AROUND YOU.", module: "PROGRESS" },
-];
-export const walkthroughModules = [
-  { label: "TRAIN", index: 5 }, { label: "NOURISH", index: 6 },
-  { label: "RECOVER", index: 7 }, { label: "PROGRESS", index: 8 },
-] as const;
-const momentHandoffs = walkthroughMoments.map((moment, index) => {
-  if (index === 0) return 0;
-  const { uiDelay, uiExit, gap } = phaseTiming(index);
-  return Number((moment.at + uiDelay + uiExit + gap).toFixed(6));
+export const WALKTHROUGH_MOTION = {
+  intro: .7,
+  exit: .28,
+  enter: .4,
+  detailDelay: .06,
+  conclusion: .6,
+};
+
+const stages = [
+  { key: "intro", board: "home", title: "YOUR PLAN.", detail: "See today’s workout and the week ahead from Home.", module: "TRAIN", atmosphere: "green", hold: 1.8 },
+  { key: "train", board: "train", title: "TRAIN WITH\nPURPOSE.", detail: "See your weekly plan, check your rest days and open your next workout.", module: "TRAIN", atmosphere: "green", hold: 2.7 },
+  { key: "nourish", board: "eat", title: "FUEL YOUR\nPROGRESS.", detail: "Log your meals and see your daily nutrition totals in one place.", module: "NOURISH", atmosphere: "green", hold: 2.7 },
+  { key: "recover", board: "recover", title: "COME BACK\nSTRONGER.", detail: "Report discomfort, see suggested next steps and revisit your report history.", module: "RECOVER", atmosphere: "burgundy", hold: 2.7 },
+  { key: "progress", board: "you", title: "MAKE IT\nYOURS.", detail: "Review your training preferences, edit your profile and manage your account in You.", module: "PROGRESS", atmosphere: "green", hold: 3.4 },
+] as const satisfies readonly WalkthroughStage[];
+
+const seconds = (time: number) => Math.round(time * 1000) / 1000;
+
+let nextExit = 0;
+export const walkthroughMoments = stages.map((stage, index) => {
+  const exit = nextExit;
+  const handoff = index === 0 ? 0 : seconds(exit + WALKTHROUGH_MOTION.exit);
+  const settled = seconds(index === 0 ? WALKTHROUGH_MOTION.intro : handoff + WALKTHROUGH_MOTION.enter + WALKTHROUGH_MOTION.detailDelay);
+  nextExit = seconds(settled + stage.hold);
+  return { ...stage, exit, handoff, settled, holdEnd: nextExit };
 });
 
-export function getMomentHandoff(index: number) {
-  return momentHandoffs[index];
-}
+export const WALKTHROUGH_CONCLUSION = walkthroughMoments.at(-1)!.holdEnd;
+export const WALKTHROUGH_DURATION = seconds(WALKTHROUGH_CONCLUSION + WALKTHROUGH_MOTION.conclusion);
 
 export function getMomentIndex(time: number) {
-  for (let index = walkthroughMoments.length - 1; index >= 0; index--) {
-    if (time >= getMomentHandoff(index)) return index;
-  }
-  return 0;
+  return walkthroughMoments.findLastIndex(stage => time >= stage.handoff);
 }

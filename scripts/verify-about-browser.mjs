@@ -36,7 +36,11 @@ try {
   await page.locator('.page-navigation a[href="/"][aria-current="page"]').waitFor();
   assert.equal(await page.locator('#product').count(),1);
   assert.equal(await page.locator('.about-editorial').count(),0);
-  await page.locator('#product').evaluate(el=>window.scrollTo(0,el.offsetTop));
+  await page.locator('#product').evaluate(async el=>{
+    await document.fonts.ready;
+    await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+    window.scrollTo({top:Math.round(el.getBoundingClientRect().top + scrollY) - 2, behavior:'instant'});
+  });
   await page.waitForFunction(()=>document.querySelector('#product').dataset.playback==='playing');
   await page.getByRole('button',{name:/PAUSE/}).click();
   await page.locator('.page-navigation').getByRole('link',{name:'About',exact:true}).click();

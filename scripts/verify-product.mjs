@@ -11,7 +11,8 @@ const require = createRequire(import.meta.url);
 const root = path.resolve(import.meta.dirname, "..");
 const modules = new Map();
 function load(filename) {
-  const file = [filename, `${filename}.tsx`, `${filename}.ts`].find(candidate => fs.existsSync(candidate) && fs.statSync(candidate).isFile());
+  const file = [filename, `${filename}.tsx`, `${filename}.ts`, path.join(filename, "index.ts")]
+    .find(candidate => fs.existsSync(candidate) && fs.statSync(candidate).isFile());
   if (!file) throw new Error(`Module not found: ${filename}`);
   if (modules.has(file)) return modules.get(file).exports;
   const loadedModule = { exports: {} };
@@ -22,100 +23,117 @@ function load(filename) {
   return loadedModule.exports;
 }
 
-const { getMomentHandoff, walkthroughMoments, WALKTHROUGH_DURATION } = load(path.join(root, "lib/constants/walkthrough"));
+
+const { walkthroughMoments, WALKTHROUGH_CONCLUSION, WALKTHROUGH_DURATION } = load(path.join(root, "lib/constants/walkthrough"));
 const { createWalkthroughController } = load(path.join(root, "lib/animations/walkthrough"));
 const { attachPresentation } = load(path.join(root, "lib/animations/presentation"));
 const { ProductWalkthrough } = load(path.join(root, "components/scenes/ProductWalkthrough"));
 const { WalkthroughScreen } = load(path.join(root, "components/ui/WalkthroughScreens"));
-assert.equal(WALKTHROUGH_DURATION, 22);
-const renderScreen = state => renderToStaticMarkup(React.createElement(WalkthroughScreen, { state }));
-const assets = {
-  baseline: "home", time: "live", travel: "train", body: "train",
-  goal: "you", system: "train", nourish: "eat", recover: "recover", progress: "you",
-};
-for (const [state, asset] of Object.entries(assets)) {
-  assert(renderScreen(state).includes(`/app-ui/${asset}.webp`));
-  assert(fs.existsSync(path.join(root, "public", "app-ui", `${asset}.webp`)));
+
+assert.deepEqual(walkthroughMoments.map(stage => stage.board), ["home", "train", "eat", "recover", "you"]);
+for (const stage of walkthroughMoments) {
+  const asset = `/app-ui/${stage.board}.webp`;
+  assert(renderToStaticMarkup(React.createElement(WalkthroughScreen, { board: stage.board })).includes(asset));
+  assert(fs.existsSync(path.join(root, "public", asset)));
+  assert(stage.holdEnd - stage.settled >= 1.79);
 }
-const goal = renderScreen("goal");
-assert(goal.includes("demo-old-goal") && goal.includes("demo-new-goal") && goal.includes("/app-ui/train.webp"));
-const stage = renderToStaticMarkup(React.createElement(ProductWalkthrough));
-assert.equal((stage.match(/class="device /g) ?? []).length, 1, "One persistent phone frame");
-assert(!stage.includes('class="phone-nav '), "Penpot boards already contain app navigation");
-assert.equal((stage.match(/class="body-avatar /g) ?? []).length, 1);
-assert(stage.includes('data-playback="idle"'));
+const markup = renderToStaticMarkup(React.createElement(ProductWalkthrough));
+assert.equal((markup.match(/class="device /g) ?? []).length, 1);
+assert(markup.includes('data-playback="idle"'));
+
 const callbacks = { onMoment() {}, onProgress() {}, onStatus() {} };
-const playback = createWalkthroughController(callbacks);
-playback.setVisibility(.59);
-assert.equal(playback.getState().status, "idle");
-playback.setVisibility(.61);
-assert.equal(playback.getState().status, "playing");
-playback.timeline.time(11, false);
-playback.setVisibility(.1);
-assert.equal(playback.getState().status, "paused");
-playback.setVisibility(.8);
-assert.equal(playback.getState().status, "paused");
-playback.play();
-playback.setPageVisible(false);
-assert.equal(playback.getState().status, "paused");
-playback.setPageVisible(true);
-assert.equal(playback.getState().status, "paused");
-playback.setReducedMotion(true);
-playback.play(); playback.replay();
-assert.equal(playback.getState().status, "manual");
-playback.select(4);
-assert.equal(playback.getState().moment, 4);
-playback.setReducedMotion(false);
-assert.equal(playback.getState().status, "paused");
-playback.destroy();
-const reduced = createWalkthroughController(callbacks, true);
-reduced.setVisibility(1); reduced.play(); reduced.replay();
-assert.equal(reduced.getState().started, false);
-reduced.destroy();
-const target = () => ({ autoAlpha: 0, y: 0, scale: 1, filter: "none", xPercent: 0 });
-const copies = walkthroughMoments.map(() => ({ ...target(), querySelectorAll: () => [] }));
-const details = walkthroughMoments.map(target);
-const screens = walkthroughMoments.map(() => ({ ...target(), querySelector: () => null }));
-const actor = target(), avatar = target();
 const movie = createWalkthroughController(callbacks);
-const clean = attachPresentation(movie.timeline, { copies, details, screens, device: actor, body: avatar }, false);
-assert.equal(movie.timeline.duration(), 22);
-for (const moment of walkthroughMoments) assert(moment.key in movie.timeline.labels);
-for (let cycle = 0; cycle < 3; cycle++) {
-  movie.replay();
-  for (let frame = 0; frame <= 1320; frame++) {
-    const time = frame/60;
-    movie.timeline.time(time, false);
-    for (const [name, layers] of Object.entries({ headlines: copies, descriptions: details, screens })) {
+const target = () => ({ autoAlpha: 0, y: 0, scale: 1, rotateY: 0, filter: "none" });
+const copies = walkthroughMoments.map(target);
+const details = walkthroughMoments.map(target);
+const screens = walkthroughMoments.map(target);
+const device = target();
+const atmosphere = { "--walk-tone": 1 };
+const cleanup = attachPresentation(movie.timeline, { copies, details, screens, device, atmosphere });
+assert.equal(movie.timeline.duration(), WALKTHROUGH_DURATION);
+assert.equal(movie.timeline.labels.conclusion, WALKTHROUGH_CONCLUSION);
+
+movie.setVisibility(.59);
+assert.equal(movie.getState().status, "idle");
+movie.setVisibility(.61);
+assert.equal(movie.getState().status, "playing");
+movie.setVisibility(.1);
+assert.equal(movie.getState().status, "paused");
+movie.setVisibility(.8);
+assert.equal(movie.getState().status, "paused");
+movie.play();
+movie.setPageVisible(false);
+assert.equal(movie.getState().status, "paused");
+movie.setPageVisible(true);
+assert.equal(movie.getState().status, "paused");
+
+const frameCount = Math.ceil(WALKTHROUGH_DURATION * 60);
+for (const direction of [1, -1, 1]) {
+  for (let frame = 0; frame <= frameCount; frame++) {
+    const progress = (direction === 1 ? frame : frameCount - frame) / frameCount;
+    movie.scrub(progress);
+    for (const layers of [copies, details, screens]) {
       const visible = layers.flatMap((layer, index) => layer.autoAlpha > .001 ? [index] : []);
-      assert(visible.length <= 1, `Overlapping ${name} at ${time}`);
-      if (visible.length) assert.equal(visible[0], movie.getState().moment, `Mismatched ${name} at ${time}`);
+      assert(visible.length <= 1, `Layer overlap at ${progress}`);
+      if (visible.length) assert.equal(visible[0], movie.getState().moment, `Stage mismatch at ${progress}`);
     }
-    if (time < 9.74 || time >= 12.6) assert(avatar.autoAlpha < .001, `Body outside its scene at ${time}`);
-    if (avatar.autoAlpha > .001) assert(screens[2].autoAlpha < .001, "Body cannot enter over travel content");
-  }
-  assert.equal(movie.getState().status, "complete");
-  movie.setVisibility(.1); movie.setVisibility(.8);
-  assert.equal(movie.getState().status, "complete");
-  for (let index = 1; index < walkthroughMoments.length; index++) {
-    movie.replay();
-    movie.timeline.time(getMomentHandoff(index) - .01, false);
-    movie.pause();
-    assert(screens[index - 1].autoAlpha > .999, `Pause restores outgoing screen ${index - 1}`);
-    assert(copies[index - 1].autoAlpha > .999, `Pause restores outgoing headline ${index - 1}`);
-    movie.replay();
-    movie.timeline.time(getMomentHandoff(index) + .02, false);
-    movie.pause();
-    assert(screens[index].autoAlpha > .999, `Pause settles screen ${index}`);
-    assert(copies[index].autoAlpha > .999, `Pause settles headline ${index}`);
-    assert(details[index].autoAlpha > .999, `Pause settles description ${index}`);
+    if (progress * WALKTHROUGH_DURATION >= WALKTHROUGH_CONCLUSION) {
+      assert.equal(movie.getState().moment, 4);
+      assert.equal(screens[4].autoAlpha, 1);
+      assert.equal(copies[4].autoAlpha, 1);
+      assert.equal(details[4].autoAlpha, 1);
+      assert.equal(atmosphere["--walk-tone"], 1);
+    }
   }
 }
+assert.equal(movie.getState().status, "complete");
+assert.equal(device.y, -6);
+movie.play();
+assert.equal(movie.getState().status, "complete");
+
+for (const [index, stage] of walkthroughMoments.entries()) {
+  movie.select(index);
+  assert.equal(movie.getState().moment, index);
+  assert.equal(screens[index].autoAlpha, 1);
+  assert.equal(copies[index].autoAlpha, 1);
+  assert.equal(details[index].autoAlpha, 1);
+  assert.equal(atmosphere["--walk-tone"], stage.atmosphere === "green" ? 1 : -1);
+  assert.equal(device.y, 0);
+  if (index === 0) continue;
+
+  for (const [offset, expected] of [[-.01, index - 1], [.01, index]]) {
+    movie.scrub((stage.handoff + offset) / WALKTHROUGH_DURATION);
+    movie.play();
+    movie.pause();
+    assert.equal(movie.getState().moment, expected);
+    assert.equal(screens[expected].autoAlpha, 1);
+    assert.equal(copies[expected].autoAlpha, 1);
+    assert.equal(details[expected].autoAlpha, 1);
+  }
+
+  if (index >= 3) {
+    movie.scrub(stage.handoff / WALKTHROUGH_DURATION);
+    assert(Math.abs(atmosphere["--walk-tone"]) < .001, "Atmosphere passes through dark at Recover's boundaries");
+  }
+}
+
+movie.setReducedMotion(true);
+movie.play();
 movie.replay();
+movie.scrub(0);
+assert.equal(movie.getState().status, "manual");
+movie.select(3);
+assert.equal(movie.getState().moment, 3);
+movie.setReducedMotion(false);
+assert.equal(movie.getState().status, "paused");
+
+movie.replay();
+assert.equal(movie.getState().moment, 0);
 assert.equal(screens[0].autoAlpha, 1);
-assert(screens.slice(1).every(s => s.autoAlpha === 0));
-assert.equal(avatar.autoAlpha, 0);
-assert.equal(actor.xPercent, 0);
-movie.destroy(); clean();
+assert(screens.slice(1).every(layer => layer.autoAlpha === 0));
+assert.equal(atmosphere["--walk-tone"], 1);
+movie.destroy();
+cleanup();
 require("gsap").gsap.ticker.sleep();
-console.log("Walkthrough checks passed: one persistent phone, 3,963 synchronized frames, pause on both sides of every handoff, reduced motion and clean replay reset.");
+
+console.log(`Walkthrough checks passed: ${(frameCount + 1) * 3} forward/reverse frames, stage changes, pause, replay, reduced motion and completion.`);

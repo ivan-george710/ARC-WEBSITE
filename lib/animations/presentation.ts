@@ -1,52 +1,63 @@
 import { gsap } from "gsap";
-import { EASE, phaseTiming } from "./language";
-import { getMomentHandoff, walkthroughMoments } from "@/lib/constants/walkthrough";
+import { EASE } from "./language";
+import { WALKTHROUGH_CONCLUSION, WALKTHROUGH_MOTION, walkthroughMoments } from "@/lib/constants/walkthrough";
+
 export type WalkthroughElements = {
-  copies: HTMLElement[]; details: HTMLElement[]; screens: HTMLElement[];
-  device: HTMLElement; body: HTMLElement;
+  copies: HTMLElement[];
+  details: HTMLElement[];
+  screens: HTMLElement[];
+  device: HTMLElement;
+  atmosphere: HTMLElement;
 };
-// Outgoing content leaves completely before the next screen enters.
-// Every visual track belongs to the controller's one master timeline.
-export function attachPresentation(timeline: gsap.core.Timeline, elements: WalkthroughElements, compact: boolean) {
-  const { copies, details, screens, device, body } = elements;
+
+export function attachPresentation(timeline: gsap.core.Timeline, elements: WalkthroughElements) {
+  const { copies, details, screens, device, atmosphere } = elements;
+  const { intro, exit, enter, detailDelay, conclusion } = WALKTHROUGH_MOTION;
   const context = gsap.context(() => {
     gsap.set([...copies, ...details, ...screens], { autoAlpha: 0, y: 0, scale: 1, filter: "blur(0px)" });
     gsap.set([copies[0], details[0], screens[0]], { autoAlpha: 1 });
-    gsap.set(body, { autoAlpha: 0, y: 8 });
-    gsap.set(device, { xPercent: 0 });
-    for (let index = 0; index < walkthroughMoments.length; index++) {
-      const moment = walkthroughMoments[index];
-      const timing = phaseTiming(index);
-      const screenAt = moment.at + timing.uiDelay;
-      const incomingAt = getMomentHandoff(index);
-      if (index > 0) {
-        const previous = index - 1;
-        timeline.to([copies[previous], details[previous]], { autoAlpha: 0, y: -16, filter: "blur(8px)", duration: timing.exit, ease: EASE.exit }, screenAt + timing.uiExit - timing.exit);
-        timeline.fromTo(copies[index], { autoAlpha: 0, y: 24, filter: "blur(10px)" }, { autoAlpha: 1, y: 0, filter: "blur(0px)", duration: timing.enter, ease: EASE.reveal }, incomingAt);
-        timeline.fromTo(details[index], { autoAlpha: 0, y: 8 }, { autoAlpha: 1, y: 0, duration: timing.enter, ease: EASE.reveal }, incomingAt + .06);
-      }
-      if (index === 2 || index === 4) {
-        const lines = copies[index].querySelectorAll(".walk-headline-line");
-        if (lines.length > 1) timeline.fromTo(Array.from(lines).slice(1), { autoAlpha: 0, y: 10 }, { autoAlpha: 1, y: 0, duration: .3, stagger: .06, ease: EASE.reveal }, incomingAt + .2);
-      }
-      if (index > 0) {
-        timeline.to(screens[index - 1], { autoAlpha: 0, y: -18, scale: .985, filter: "blur(8px)", duration: timing.uiExit, ease: EASE.morph }, screenAt);
-        timeline.fromTo(screens[index], { autoAlpha: 0, y: 18, scale: 1.015, filter: "blur(8px)" }, { autoAlpha: 1, y: 0, scale: 1, filter: "blur(0px)", duration: timing.uiEnter, ease: EASE.morph, immediateRender: false }, incomingAt);
+    gsap.set(atmosphere, { "--walk-tone": 1 });
+
+    timeline.fromTo(device, { y: 10, rotateY: -8, scale: .97 }, {
+      y: 0, rotateY: 0, scale: 1, duration: intro, ease: EASE.reveal,
+    }, 0);
+    timeline.fromTo(copies[0], { y: 16, filter: "blur(8px)" }, {
+      y: 0, filter: "blur(0px)", duration: intro, ease: EASE.reveal,
+    }, 0);
+
+    for (let index = 1; index < walkthroughMoments.length; index++) {
+      const stage = walkthroughMoments[index];
+      const previous = walkthroughMoments[index - 1];
+
+      timeline.to(copies[index - 1], {
+        autoAlpha: 0, y: -16, filter: "blur(8px)", duration: exit, ease: EASE.exit,
+      }, stage.exit);
+      timeline.to(details[index - 1], { autoAlpha: 0, duration: exit, ease: EASE.exit }, stage.exit);
+      timeline.to(screens[index - 1], {
+        autoAlpha: 0, y: -18, scale: .985, filter: "blur(8px)", duration: exit, ease: EASE.morph,
+      }, stage.exit);
+
+      timeline.fromTo(copies[index], { autoAlpha: 0, y: 24, filter: "blur(10px)" }, {
+        autoAlpha: 1, y: 0, filter: "blur(0px)", duration: enter, ease: EASE.reveal, immediateRender: false,
+      }, stage.handoff);
+      timeline.fromTo(details[index], { autoAlpha: 0 }, {
+        autoAlpha: 1, duration: enter, ease: EASE.reveal, immediateRender: false,
+      }, stage.handoff + detailDelay);
+      timeline.fromTo(screens[index], { autoAlpha: 0, y: 18, scale: 1.015, filter: "blur(8px)" }, {
+        autoAlpha: 1, y: 0, scale: 1, filter: "blur(0px)", duration: enter, ease: EASE.morph, immediateRender: false,
+      }, stage.handoff);
+
+      if (stage.atmosphere !== previous.atmosphere) {
+        // Zero is the dark point between the green and burgundy light fields.
+        timeline.to(atmosphere, { "--walk-tone": 0, duration: exit, ease: EASE.morph }, stage.exit);
+        timeline.to(atmosphere, {
+          "--walk-tone": stage.atmosphere === "burgundy" ? -1 : 1, duration: enter, ease: EASE.morph,
+        }, stage.handoff);
       }
     }
-    const bodyAt = walkthroughMoments[3].at;
-    const goalAt = walkthroughMoments[4].at;
-    timeline.to(body, { autoAlpha: 1, y: 0, duration: .4, ease: EASE.reveal }, bodyAt + .64);
-    timeline.to(device, { xPercent: compact ? 0 : 10, duration: .6, ease: EASE.device }, bodyAt + .3);
-    timeline.to(body, { autoAlpha: 0, y: -8, duration: .25, ease: EASE.exit }, goalAt - .25);
-    timeline.to(device, { xPercent: 0, duration: .6, ease: EASE.device }, goalAt);
-    const oldGoal = screens[4].querySelector(".demo-old-goal");
-    const newGoal = screens[4].querySelector(".demo-new-goal");
-    if (oldGoal && newGoal) {
-      gsap.set(newGoal, { autoAlpha: 0, y: 10 });
-      timeline.to(oldGoal, { autoAlpha: 0, y: -10, duration: .2, ease: EASE.exit }, goalAt + 1.45);
-      timeline.to(newGoal, { autoAlpha: 1, y: 0, duration: .35, ease: EASE.reveal }, goalAt + 1.67);
-    }
+
+    // The final board and copy stay readable as the phone settles and the pin releases.
+    timeline.to(device, { y: -6, scale: .985, duration: conclusion, ease: EASE.reveal }, WALKTHROUGH_CONCLUSION);
   });
   return () => context.revert();
 }
