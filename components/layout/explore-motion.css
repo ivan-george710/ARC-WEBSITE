@@ -1,0 +1,32 @@
+.explore-motion {
+  visibility: hidden;
+}
+
+.explore-motion[inert] {
+  pointer-events: none;
+}
+
+.explore-motion .explore-label {
+  display: block;
+  font-weight: inherit;
+  overflow: clip;
+  overflow-clip-margin: .12em;
+}
+
+.explore-motion .explore-label > span {
+  display: block;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .menu-button .menu-glyph {
+    transition: transform 100ms cubic-bezier(.23, 1, .32, 1);
+  }
+
+  .menu-button:active .menu-glyph {
+    transform: scale(.94);
+  }
+
+  .menu-button .menu-glyph i {
+    transition: transform 220ms cubic-bezier(.23, 1, .32, 1);
+  }
+}
